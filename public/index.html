@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SecureMed — Privacy-first medical records portal. Secure login for patients, doctors, and administrators.">
+    <title>SecureMed — Secure Portal</title>
+    <link rel="stylesheet" href="/styles.css">
+    <style>
+        .auth-tabs {
+            display: flex;
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: var(--radius-sm);
+            padding: 4px;
+            margin-bottom: 1.5rem;
+        }
+        .auth-tab {
+            flex: 1;
+            padding: 8px 16px;
+            text-align: center;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: calc(var(--radius-sm) - 2px);
+            transition: var(--transition);
+        }
+        .auth-tab.active {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            box-shadow: var(--shadow-sm);
+        }
+        .select-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            outline: none;
+            transition: var(--transition);
+        }
+        .select-input:focus {
+            border-color: var(--accent-primary);
+        }
+        .select-input option {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+<body>
+    <div class="login-wrapper">
+        <div class="login-card">
+            <div class="logo">
+                <span class="shield-icon">🛡️</span>
+                <h1>SecureMed</h1>
+                <p>Privacy-First Medical Records Portal</p>
+            </div>
+
+            <div class="auth-tabs">
+                <button class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Sign In</button>
+                <button class="auth-tab" id="tab-register" onclick="switchAuthTab('register')">Create Account</button>
+            </div>
+
+            <div id="alert-container"></div>
+
+            <!-- LOGIN FORM -->
+            <form id="login-form" autocomplete="off">
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" placeholder="you@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="Enter your password" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" id="login-btn">
+                    Sign In Securely
+                </button>
+            </form>
+
+            <!-- REGISTER FORM -->
+            <form id="register-form" autocomplete="off" style="display: none;">
+                <div class="form-group">
+                    <label for="reg-name">Full Name</label>
+                    <input type="text" id="reg-name" name="full_name" placeholder="Dr. Alex Rivera or Jane Doe" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-email">Email Address</label>
+                    <input type="email" id="reg-email" name="email" placeholder="you@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-password">Password</label>
+                    <input type="password" id="reg-password" name="password" placeholder="Create a strong password" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-role">Account Type / Role</label>
+                    <select id="reg-role" name="role" class="select-input" required>
+                        <option value="Patient">Patient</option>
+                        <option value="Doctor">Doctor</option>
+                        <option value="Specialist">Specialist</option>
+                        <option value="Admin">Administrator</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" id="register-btn">
+                    Create Account
+                </button>
+            </form>
+
+            <div style="text-align:center; margin-top:1.5rem;">
+                <p style="color:var(--text-muted); font-size:0.8rem;">🔒 End-to-end encrypted · Role-Based Access Control</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="/app.js"></script>
+    <script>
+        // Check session
+        (function () {
+            const token = localStorage.getItem('securemed_token');
+            const role = localStorage.getItem('securemed_role');
+            if (token && role) redirectToDashboard(role);
+        })();
+
+        function switchAuthTab(mode) {
+            const loginForm = document.getElementById('login-form');
+            const registerForm = document.getElementById('register-form');
+            const tabLogin = document.getElementById('tab-login');
+            const tabRegister = document.getElementById('tab-register');
+            document.getElementById('alert-container').innerHTML = '';
+
+            if (mode === 'register') {
+                loginForm.style.display = 'none';
+                registerForm.style.display = 'block';
+                tabLogin.classList.remove('active');
+                tabRegister.classList.add('active');
+            } else {
+                registerForm.style.display = 'none';
+                loginForm.style.display = 'block';
+                tabRegister.classList.remove('active');
+                tabLogin.classList.add('active');
+            }
+        }
+
+        // Login Submit
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('login-btn');
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading-spinner"></span> Authenticating...';
+
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await res.json();
+
+                if (!res.ok) {
+                    showAlert('alert-container', data.error || 'Login failed.', 'error');
+                    btn.disabled = false;
+                    btn.textContent = 'Sign In Securely';
+                    return;
+                }
+
+                localStorage.setItem('securemed_token', data.token);
+                localStorage.setItem('securemed_role', data.role);
+                localStorage.setItem('securemed_name', data.name);
+
+                showAlert('alert-container', 'Login successful! Redirecting...', 'success');
+                setTimeout(() => redirectToDashboard(data.role), 600);
+            } catch (err) {
+                showAlert('alert-container', 'Network error. Please try again.', 'error');
+                btn.disabled = false;
+                btn.textContent = 'Sign In Securely';
+            }
+        });
+
+        // Register Submit
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('register-btn');
+            const full_name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const role = document.getElementById('reg-role').value;
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading-spinner"></span> Creating Account...';
+
+            try {
+                const res = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ full_name, email, password, role })
+                });
+
+                const data = await res.json();
+
+                if (!res.ok) {
+                    showAlert('alert-container', data.error || 'Registration failed.', 'error');
+                    btn.disabled = false;
+                    btn.textContent = 'Create Account';
+                    return;
+                }
+
+                showAlert('alert-container', 'Account created! Logging you in...', 'success');
+
+                // Auto login after registration
+                const loginRes = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const loginData = await loginRes.json();
+
+                if (loginRes.ok) {
+                    localStorage.setItem('securemed_token', loginData.token);
+                    localStorage.setItem('securemed_role', loginData.role);
+                    localStorage.setItem('securemed_name', loginData.name);
+                    setTimeout(() => redirectToDashboard(loginData.role), 600);
+                } else {
+                    switchAuthTab('login');
+                    document.getElementById('email').value = email;
+                }
+            } catch (err) {
+                showAlert('alert-container', 'Network error. Please try again.', 'error');
+                btn.disabled = false;
+                btn.textContent = 'Create Account';
+            }
+        });
+    </script>
+</body>
+</html>

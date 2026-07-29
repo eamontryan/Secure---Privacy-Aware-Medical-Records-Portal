@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SecureMed Doctor Dashboard — Manage patients, add medical notes, and create prescriptions.">
+    <title>SecureMed — Doctor Dashboard</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <div class="dashboard">
+        <!-- TOP BAR -->
+        <header class="top-bar">
+            <span class="brand">🛡️ SecureMed</span>
+            <div class="user-info">
+                <span class="user-name" id="user-name"></span>
+                <span class="role-badge doctor" id="role-badge">Doctor</span>
+                <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="page-header">
+                <h2>Doctor Dashboard</h2>
+                <p>View your assigned patients, add records, and manage prescriptions.</p>
+            </div>
+
+            <div id="alert-container"></div>
+
+            <!-- STAT CARDS -->
+            <div class="grid grid-3" style="margin-bottom:1.5rem;">
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-patients">0</div>
+                    <div class="stat-label">Assigned Patients</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-records">0</div>
+                    <div class="stat-label">Records Created</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-appointments">0</div>
+                    <div class="stat-label">Appointments</div>
+                </div>
+            </div>
+
+            <div class="grid grid-2">
+                <!-- ASSIGNED PATIENTS -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3><span class="card-icon">👥</span> Assigned Patients</h3>
+                    </div>
+                    <div class="table-wrapper" id="patients-table">
+                        <div class="empty-state"><span class="empty-icon">👥</span><p>Loading patients...</p></div>
+                    </div>
+                </div>
+
+                <!-- PATIENT RECORDS (selected patient) -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3><span class="card-icon">📋</span> Patient Records</h3>
+                    </div>
+                    <div class="table-wrapper" id="patient-records">
+                        <div class="empty-state"><span class="empty-icon">👈</span><p>Select a patient to view records.</p></div>
+                    </div>
+                </div>
+
+                <!-- ADD MEDICAL NOTE -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3><span class="card-icon">📝</span> Add Medical Note</h3>
+                    </div>
+                    <form id="note-form">
+                        <div class="form-group">
+                            <label for="note-patient">Patient</label>
+                            <select id="note-patient" required>
+                                <option value="">Select a patient...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="note-diagnosis">Diagnosis</label>
+                            <input type="text" id="note-diagnosis" placeholder="Enter diagnosis" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="note-notes">Additional Notes</label>
+                            <textarea id="note-notes" placeholder="Enter additional clinical notes..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Save Medical Note</button>
+                    </form>
+                </div>
+
+                <!-- CREATE PRESCRIPTION -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3><span class="card-icon">💊</span> Create Prescription</h3>
+                    </div>
+                    <form id="rx-form">
+                        <div class="form-group">
+                            <label for="rx-patient">Patient</label>
+                            <select id="rx-patient" required>
+                                <option value="">Select a patient...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="rx-diagnosis">Reason / Diagnosis</label>
+                            <input type="text" id="rx-diagnosis" placeholder="Reason for prescription">
+                        </div>
+                        <div class="form-group">
+                            <label for="rx-prescription">Prescription Details</label>
+                            <textarea id="rx-prescription" placeholder="Medication name, dosage, frequency, duration..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-success">Issue Prescription</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- APPOINTMENTS -->
+            <div class="card" style="margin-top:1.5rem;">
+                <div class="card-header">
+                    <h3><span class="card-icon">📅</span> Upcoming Appointments</h3>
+                </div>
+                <div class="table-wrapper" id="appointments-table">
+                    <div class="empty-state"><span class="empty-icon">📅</span><p>Loading appointments...</p></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/app.js"></script>
+    <script>
+        if (!checkAuth(['Doctor', 'Specialist'])) throw new Error('Unauthorized');
+        initTopBar();
+
+        let patientsList = [];
+
+        loadPatients();
+        loadAllPatientsSelect();
+        loadAllRecords();
+        loadAppointments();
+
+        async function loadAllPatientsSelect() {
+            const res = await apiFetch('/api/doctor/all-patients');
+            if (!res) return;
+            const data = await res.json();
+
+            const noteSelect = document.getElementById('note-patient');
+            const rxSelect = document.getElementById('rx-patient');
+            noteSelect.innerHTML = '<option value="">Select a patient...</option>';
+            rxSelect.innerHTML = '<option value="">Select a patient...</option>';
+
+            data.forEach(p => {
+                const opt1 = new Option(p.full_name + ' (' + p.email + ')', p.id);
+                const opt2 = new Option(p.full_name + ' (' + p.email + ')', p.id);
+                noteSelect.add(opt1);
+                rxSelect.add(opt2);
+            });
+        }
+
+        async function loadPatients() {
+            const res = await apiFetch('/api/doctor/patients');
+            if (!res) return;
+            const data = await res.json();
+            patientsList = data;
+            document.getElementById('stat-patients').textContent = data.length;
+
+            if (data.length === 0) {
+                document.getElementById('patients-table').innerHTML = '<div class="empty-state"><span class="empty-icon">👥</span><p>No patients available. Patients who opt into "Share with Specialists" or book an appointment will appear here.</p></div>';
+                return;
+            }
+
+            let html = '<table><thead><tr><th>Name</th><th>Email</th><th>Access Type</th><th>Actions</th></tr></thead><tbody>';
+            data.forEach(p => {
+                let badge = '';
+                if (p.share_with_specialists) {
+                    badge += ' <span class="badge badge-success">Specialist Consent ON</span>';
+                }
+                if (p.is_assigned) {
+                    badge += ' <span class="badge badge-info">Assigned</span>';
+                }
+                if (!badge) {
+                    badge = '<span class="badge badge-info">Patient</span>';
+                }
+                html += `<tr>
+                    <td>${p.full_name}</td>
+                    <td>${p.email}</td>
+                    <td>${badge}</td>
+                    <td><button class="btn btn-secondary btn-sm" onclick="viewPatientRecords(${p.id})">View Records</button></td>
+                </tr>`;
+            });
+            html += '</tbody></table>';
+            document.getElementById('patients-table').innerHTML = html;
+        }
+
+        async function loadAllRecords() {
+            const res = await apiFetch('/api/doctor/records');
+            if (!res) return;
+            const data = await res.json();
+            document.getElementById('stat-records').textContent = data.length;
+        }
+
+        async function viewPatientRecords(patientId) {
+            const res = await apiFetch(`/api/doctor/records?patient_id=${patientId}`);
+            if (!res) return;
+            const data = await res.json();
+
+            if (data.length === 0) {
+                document.getElementById('patient-records').innerHTML = '<div class="empty-state"><span class="empty-icon">📂</span><p>No records for this patient.</p></div>';
+                return;
+            }
+
+            let html = '<table><thead><tr><th>Date</th><th>Author / Doctor</th><th>Diagnosis</th><th>Notes</th><th>Prescription</th></tr></thead><tbody>';
+            data.forEach(r => {
+                html += `<tr><td>${formatDate(r.created_at)}</td><td>${r.doctor_name || 'Primary Care'}</td><td>${r.diagnosis || '—'}</td><td>${r.notes || '—'}</td><td>${r.prescription || '—'}</td></tr>`;
+            });
+            html += '</tbody></table>';
+            document.getElementById('patient-records').innerHTML = html;
+        }
+
+        async function loadAppointments() {
+            const res = await apiFetch('/api/doctor/appointments');
+            if (!res) return;
+            const data = await res.json();
+            document.getElementById('stat-appointments').textContent = data.length;
+
+            if (data.length === 0) {
+                document.getElementById('appointments-table').innerHTML = '<div class="empty-state"><span class="empty-icon">📅</span><p>No appointments scheduled.</p></div>';
+                return;
+            }
+            let html = '<table><thead><tr><th>Date</th><th>Patient</th><th>Status</th><th>Notes</th></tr></thead><tbody>';
+            data.forEach(a => {
+                html += `<tr><td>${formatDate(a.appointment_date)}</td><td>${a.patient_name}</td><td>${statusBadge(a.status)}</td><td>${a.notes || '—'}</td></tr>`;
+            });
+            html += '</tbody></table>';
+            document.getElementById('appointments-table').innerHTML = html;
+        }
+
+        // Add medical note
+        document.getElementById('note-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const patient_id = document.getElementById('note-patient').value;
+            const diagnosis = document.getElementById('note-diagnosis').value.trim();
+            const notes = document.getElementById('note-notes').value.trim();
+
+            if (!patient_id) { showAlert('alert-container', 'Select a patient.', 'error'); return; }
+
+            const res = await apiFetch('/api/doctor/records', {
+                method: 'POST',
+                body: JSON.stringify({ patient_id: parseInt(patient_id), diagnosis, notes })
+            });
+            if (!res) return;
+            const data = await res.json();
+
+            if (res.ok) {
+                showAlert('alert-container', 'Medical note saved.', 'success');
+                document.getElementById('note-form').reset();
+                loadAllRecords();
+                viewPatientRecords(parseInt(patient_id));
+            } else {
+                showAlert('alert-container', data.error || 'Failed to save.', 'error');
+            }
+        });
+
+        // Create prescription
+        document.getElementById('rx-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const patient_id = document.getElementById('rx-patient').value;
+            const diagnosis = document.getElementById('rx-diagnosis').value.trim();
+            const prescription = document.getElementById('rx-prescription').value.trim();
+
+            if (!patient_id) { showAlert('alert-container', 'Select a patient.', 'error'); return; }
+
+            const res = await apiFetch('/api/doctor/prescriptions', {
+                method: 'POST',
+                body: JSON.stringify({ patient_id: parseInt(patient_id), diagnosis, prescription })
+            });
+            if (!res) return;
+            const data = await res.json();
+
+            if (res.ok) {
+                showAlert('alert-container', 'Prescription issued.', 'success');
+                document.getElementById('rx-form').reset();
+                loadAllRecords();
+            } else {
+                showAlert('alert-container', data.error || 'Failed to create.', 'error');
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SecureMed Patient Dashboard — View your medical history, prescriptions, appointments, and privacy settings.">
+    <title>SecureMed — Patient Dashboard</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <div class="dashboard">
+        <!-- TOP BAR -->
+        <header class="top-bar">
+            <span class="brand">🛡️ SecureMed</span>
+            <div class="user-info">
+                <span class="user-name" id="user-name"></span>
+                <span class="role-badge patient" id="role-badge">Patient</span>
+                <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="page-header">
+                <h2>Patient Dashboard</h2>
+                <p>Manage your health records, privacy settings, and appointments.</p>
+            </div>
+
+            <div id="alert-container"></div>
+
+            <!-- STAT CARDS -->
+            <div class="grid grid-4" style="margin-bottom:1.5rem;">
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-records">0</div>
+                    <div class="stat-label">Records</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-prescriptions">0</div>
+                    <div class="stat-label">Prescriptions</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-appointments">0</div>
+                    <div class="stat-label">Appointments</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-access">0</div>
+                    <div class="stat-label">Access Events</div>
+                </div>
+            </div>
+
+            <div class="grid grid-2">
+                <!-- MEDICAL HISTORY -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3><span class="card-icon">📋</span> Medical History</h3>
+                        <button class="btn btn-primary btn-sm" onclick="exportRecords()">⬇ Download JSON</button>
+                    </div>
+                    <div class="table-wrapper" id="records-table">
+                        <div class="empty-state"><span class="empty-icon">📂</span><p>Loading records...</p></div>
+                    </div>
+                </div>
+
+                <!-- PRESCRIPTIONS -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3><span class="card-icon">💊</span> Prescriptions</h3>
+                    </div>
+                    <div class="table-wrapper" id="prescriptions-table">
+                        <div class="empty-state"><span class="empty-icon">💊</span><p>Loading prescriptions...</p></div>
+                    </div>
+                </div>
+
+                <!-- APPOINTMENTS -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3><span class="card-icon">📅</span> Appointments</h3>
+                    </div>
+                    <div class="table-wrapper" id="appointments-table">
+                        <div class="empty-state"><span class="empty-icon">📅</span><p>Loading appointments...</p></div>
+                    </div>
+                </div>
+
+                <!-- BOOK APPOINTMENT -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3><span class="card-icon">➕</span> Book an Appointment</h3>
+                    </div>
+                    <form id="book-appointment-form">
+                        <div class="form-group">
+                            <label for="appt-doctor">Select Doctor or Specialist</label>
+                            <select id="appt-doctor" class="select-input" required>
+                                <option value="">Loading doctors & specialists...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="appt-date">Appointment Date & Time</label>
+                            <input type="datetime-local" id="appt-date" required style="width:100%;padding:0.75rem 1rem;background:var(--bg-input);border:1px solid var(--border-color);border-radius:var(--radius-sm);color:var(--text-primary);outline:none;">
+                        </div>
+                        <div class="form-group">
+                            <label for="appt-notes">Reason / Clinical Notes</label>
+                            <textarea id="appt-notes" placeholder="Describe symptoms or reason for appointment..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="book-btn">Schedule Appointment</button>
+                    </form>
+                </div>
+
+                <!-- PRIVACY SETTINGS -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3><span class="card-icon">🔐</span> Privacy Settings</h3>
+                    </div>
+                    <div id="privacy-settings">
+                        <div class="toggle-group">
+                            <div class="toggle-label">
+                                <span>Share with Specialists</span>
+                                <span>Allow specialist doctors to view your records</span>
+                            </div>
+                            <label class="toggle">
+                                <input type="checkbox" id="toggle-specialists" onchange="updatePrivacy()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="toggle-group">
+                            <div class="toggle-label">
+                                <span>Share for Research</span>
+                                <span>Allow anonymized data usage for medical research</span>
+                            </div>
+                            <label class="toggle">
+                                <input type="checkbox" id="toggle-research" onchange="updatePrivacy()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div style="margin-top:1rem;">
+                            <div class="alert alert-info" style="margin-bottom:0;">🔒 Privacy by Default: all sharing is OFF until you enable it.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACCESS TRANSPARENCY LOG -->
+            <div class="card" style="margin-top:1.5rem;">
+                <div class="card-header">
+                    <h3><span class="card-icon">👁️</span> Access Transparency Log</h3>
+                </div>
+                <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:1rem;">See exactly who accessed your records and when.</p>
+                <div class="table-wrapper" id="access-log-table">
+                    <div class="empty-state"><span class="empty-icon">👁️</span><p>Loading access log...</p></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/app.js"></script>
+    <script>
+        if (!checkAuth('Patient')) throw new Error('Unauthorized');
+        initTopBar();
+
+        // Load all data on page load
+        loadRecords();
+        loadPrescriptions();
+        loadAppointments();
+        loadPrivacy();
+        loadAccessLog();
+        loadDoctors();
+
+        async function loadDoctors() {
+            const res = await apiFetch('/api/patient/doctors');
+            if (!res) return;
+            const data = await res.json();
+            const select = document.getElementById('appt-doctor');
+            select.innerHTML = '<option value="">Select a Doctor or Specialist...</option>';
+            data.forEach(d => {
+                const opt = new Option(`${d.full_name} (${d.role_name}) - ${d.email}`, d.id);
+                select.add(opt);
+            });
+        }
+
+        document.getElementById('book-appointment-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('book-btn');
+            const doctor_id = document.getElementById('appt-doctor').value;
+            const appointment_date = document.getElementById('appt-date').value;
+            const notes = document.getElementById('appt-notes').value;
+
+            if (!doctor_id || !appointment_date) {
+                showAlert('alert-container', 'Please select a doctor/specialist and date.', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Scheduling...';
+
+            try {
+                const res = await apiFetch('/api/patient/appointments', {
+                    method: 'POST',
+                    body: JSON.stringify({ doctor_id, appointment_date, notes })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showAlert('alert-container', 'Appointment booked successfully!', 'success');
+                    document.getElementById('book-appointment-form').reset();
+                    loadAppointments();
+                } else {
+                    showAlert('alert-container', data.error || 'Failed to book appointment.', 'error');
+                }
+            } catch (err) {
+                showAlert('alert-container', 'Network error. Try again.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Schedule Appointment';
+            }
+        });
+
+        async function loadRecords() {
+            const res = await apiFetch('/api/patient/records');
+            if (!res) return;
+            const data = await res.json();
+            document.getElementById('stat-records').textContent = data.length;
+
+            if (data.length === 0) {
+                document.getElementById('records-table').innerHTML = '<div class="empty-state"><span class="empty-icon">📂</span><p>No medical records yet.</p></div>';
+                return;
+            }
+            let html = '<table><thead><tr><th>Date</th><th>Doctor</th><th>Diagnosis</th><th>Notes</th></tr></thead><tbody>';
+            data.forEach(r => {
+                html += `<tr><td>${formatDate(r.created_at)}</td><td>${r.doctor_name}</td><td>${r.diagnosis || '—'}</td><td>${r.notes || '—'}</td></tr>`;
+            });
+            html += '</tbody></table>';
+            document.getElementById('records-table').innerHTML = html;
+        }
+
+        async function loadPrescriptions() {
+            const res = await apiFetch('/api/patient/prescriptions');
+            if (!res) return;
+            const data = await res.json();
+            document.getElementById('stat-prescriptions').textContent = data.length;
+
+            if (data.length === 0) {
+                document.getElementById('prescriptions-table').innerHTML = '<div class="empty-state"><span class="empty-icon">💊</span><p>No prescriptions yet.</p></div>';
+                return;
+            }
+            let html = '<table><thead><tr><th>Date</th><th>Doctor</th><th>Prescription</th></tr></thead><tbody>';
+            data.forEach(r => {
+                html += `<tr><td>${formatDate(r.created_at)}</td><td>${r.doctor_name}</td><td>${r.prescription}</td></tr>`;
+            });
+            html += '</tbody></table>';
+            document.getElementById('prescriptions-table').innerHTML = html;
+        }
+
+        async function loadAppointments() {
+            const res = await apiFetch('/api/patient/appointments');
+            if (!res) return;
+            const data = await res.json();
+            document.getElementById('stat-appointments').textContent = data.length;
+
+            if (data.length === 0) {
+                document.getElementById('appointments-table').innerHTML = '<div class="empty-state"><span class="empty-icon">📅</span><p>No appointments scheduled.</p></div>';
+                return;
+            }
+            let html = '<table><thead><tr><th>Date</th><th>Doctor</th><th>Status</th><th>Notes</th></tr></thead><tbody>';
+            data.forEach(a => {
+                html += `<tr><td>${formatDate(a.appointment_date)}</td><td>${a.doctor_name}</td><td>${statusBadge(a.status)}</td><td>${a.notes || '—'}</td></tr>`;
+            });
+            html += '</tbody></table>';
+            document.getElementById('appointments-table').innerHTML = html;
+        }
+
+        async function loadPrivacy() {
+            const res = await apiFetch('/api/patient/privacy');
+            if (!res) return;
+            const data = await res.json();
+            document.getElementById('toggle-specialists').checked = data.share_with_specialists;
+            document.getElementById('toggle-research').checked = data.share_for_research;
+        }
+
+        async function updatePrivacy() {
+            const share_with_specialists = document.getElementById('toggle-specialists').checked;
+            const share_for_research = document.getElementById('toggle-research').checked;
+
+            const res = await apiFetch('/api/patient/privacy', {
+                method: 'PUT',
+                body: JSON.stringify({ share_with_specialists, share_for_research })
+            });
+            if (!res) return;
+            showAlert('alert-container', 'Privacy settings updated.', 'success');
+        }
+
+        async function loadAccessLog() {
+            const res = await apiFetch('/api/patient/access-log');
+            if (!res) return;
+            const data = await res.json();
+            document.getElementById('stat-access').textContent = data.length;
+
+            if (data.length === 0) {
+                document.getElementById('access-log-table').innerHTML = '<div class="empty-state"><span class="empty-icon">✅</span><p>No external access to your records.</p></div>';
+                return;
+            }
+            let html = '<table><thead><tr><th>Date</th><th>Accessed By</th><th>Action</th></tr></thead><tbody>';
+            data.forEach(l => {
+                html += `<tr><td>${formatDate(l.timestamp)}</td><td>${l.accessed_by || 'System'} (${l.accessed_by_email || ''})</td><td>${l.action}</td></tr>`;
+            });
+            html += '</tbody></table>';
+            document.getElementById('access-log-table').innerHTML = html;
+        }
+
+        async function exportRecords() {
+            const res = await apiFetch('/api/patient/export');
+            if (!res) return;
+            const data = await res.json();
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'securemed_records.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showAlert('alert-container', 'Records exported successfully.', 'success');
+        }
+    </script>
+</body>
+</html>
