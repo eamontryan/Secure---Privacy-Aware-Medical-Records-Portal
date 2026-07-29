@@ -182,7 +182,16 @@ app.post('/api/register', async (req, res) => {
         await logAudit(userId, 'Account registered', null, null, req.ip);
         res.status(201).json({ message: 'User registered successfully.', userId });
     } catch (err) {
-        if (err.code === '23505') return res.status(409).json({ error: 'Email already exists.' });
+        if (err.code === '23505') {
+            const detail = (err.detail || (err.data && err.data.details) || err.message || '').toLowerCase();
+            if (detail.includes('email')) {
+                return res.status(409).json({ error: 'Email already exists.' });
+            }
+            if (detail.includes('key (id)')) {
+                return res.status(500).json({ error: 'Database ID collision error.' });
+            }
+            return res.status(409).json({ error: 'Email already exists.' });
+        }
         console.error(err);
         res.status(500).json({ error: 'Server error.' });
     }
