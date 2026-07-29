@@ -1,7 +1,6 @@
 # SecureMed: A Privacy-First Medical Records Portal
 
 ## Project Access
-* **Source Code Repository (GitHub):** [https://github.com/eamontryan/DIGT3206---SecureMed](https://github.com/eamontryan/DIGT3206---SecureMed)
 * **Complete User Guide:** See [USER_GUIDE.md](USER_GUIDE.md) for full system features and role manuals.
 
 ---
